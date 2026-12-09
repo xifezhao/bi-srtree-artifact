@@ -1,0 +1,32 @@
+services:
+  neo4j:
+    image: neo4j:5.23
+    container_name: bisrtree_neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/bisrtree_bench_pass
+      - NEO4J_server_memory_heap_initial__size=2G
+      - NEO4J_server_memory_heap_max__size=4G
+      - NEO4J_server_memory_pagecache_size=4G
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  pgvector:
+    image: pgvector/pgvector:pg16
+    container_name: bisrtree_pgvector
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=bisrtree_bench_pass
+      - POSTGRES_DB=bisrtree_eval
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bisrtree_eval"]
+      interval: 5s
+      timeout: 5s
+      retries: 12

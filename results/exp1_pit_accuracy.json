@@ -1,0 +1,67 @@
+{
+  "events": 50000,
+  "queries_per_class": 10000,
+  "late_ratio": 0.25,
+  "results": [
+    {
+      "backend": "Neo4j (In-Place CRUD)",
+      "current": {
+        "precision": 100.0,
+        "recall": 78.7
+      },
+      "retroactive": {
+        "precision": 100.0,
+        "recall": 0.2
+      },
+      "epistemic": {
+        "precision": 100.0,
+        "recall": 0.9
+      }
+    },
+    {
+      "backend": "Zep / Graphiti (Temporal KG)",
+      "current": {
+        "precision": 100.0,
+        "recall": 99.8
+      },
+      "retroactive": {
+        "precision": 100.0,
+        "recall": 15.9
+      },
+      "epistemic": {
+        "precision": 100.0,
+        "recall": 100.0
+      }
+    },
+    {
+      "backend": "Append-Only Event Sourcing",
+      "current": {
+        "precision": 100.0,
+        "recall": 100.0
+      },
+      "retroactive": {
+        "precision": 100.0,
+        "recall": 100.0
+      },
+      "epistemic": {
+        "precision": 100.0,
+        "recall": 100.0
+      }
+    },
+    {
+      "backend": "Bi-SRTree (Ours)",
+      "current": {
+        "precision": 100.0,
+        "recall": 100.0
+      },
+      "retroactive": {
+        "precision": 100.0,
+        "recall": 100.0
+      },
+      "epistemic": {
+        "precision": 100.0,
+        "recall": 100.0
+      }
+    }
+  ]
+}

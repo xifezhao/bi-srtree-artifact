@@ -1,0 +1,231 @@
+{
+  "gpu": "Tesla T4",
+  "vram_gb": 14.6,
+  "judge_sha256": "ac0345c631b50255dc3472b4f3000916eed447544f71e5aaddb5055fd160af05",
+  "models": [
+    "Qwen/Qwen2.5-7B-Instruct",
+    "Qwen/Qwen2.5-3B-Instruct"
+  ],
+  "results": {
+    "Qwen/Qwen2.5-7B-Instruct": {
+      "Bi-SRTree (Ours)": {
+        "1": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        }
+      },
+      "Zep / Graphiti": {
+        "1": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 40.0,
+          "errors": 10,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 48.0,
+          "errors": 12,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 44.0,
+          "errors": 11,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 56.0,
+          "errors": 14,
+          "total": 25
+        }
+      },
+      "Neo4j (CRUD)": {
+        "1": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 40.0,
+          "errors": 10,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 52.0,
+          "errors": 13,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 52.0,
+          "errors": 13,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 68.0,
+          "errors": 17,
+          "total": 25
+        }
+      },
+      "Pgvector (Flat)": {
+        "1": {
+          "hallucination_pct": 84.0,
+          "errors": 21,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 84.0,
+          "errors": 21,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 88.0,
+          "errors": 22,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 92.0,
+          "errors": 23,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 100.0,
+          "errors": 25,
+          "total": 25
+        }
+      }
+    },
+    "Qwen/Qwen2.5-3B-Instruct": {
+      "Bi-SRTree (Ours)": {
+        "1": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        }
+      },
+      "Zep / Graphiti": {
+        "1": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 40.0,
+          "errors": 10,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 48.0,
+          "errors": 12,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 44.0,
+          "errors": 11,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 56.0,
+          "errors": 14,
+          "total": 25
+        }
+      },
+      "Neo4j (CRUD)": {
+        "1": {
+          "hallucination_pct": 0.0,
+          "errors": 0,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 40.0,
+          "errors": 10,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 52.0,
+          "errors": 13,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 52.0,
+          "errors": 13,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 68.0,
+          "errors": 17,
+          "total": 25
+        }
+      },
+      "Pgvector (Flat)": {
+        "1": {
+          "hallucination_pct": 72.0,
+          "errors": 18,
+          "total": 25
+        },
+        "2": {
+          "hallucination_pct": 76.0,
+          "errors": 19,
+          "total": 25
+        },
+        "4": {
+          "hallucination_pct": 88.0,
+          "errors": 22,
+          "total": 25
+        },
+        "8": {
+          "hallucination_pct": 92.0,
+          "errors": 23,
+          "total": 25
+        },
+        "16": {
+          "hallucination_pct": 92.0,
+          "errors": 23,
+          "total": 25
+        }
+      }
+    }
+  }
+}

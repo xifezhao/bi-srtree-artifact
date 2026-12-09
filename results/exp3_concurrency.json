@@ -1,0 +1,99 @@
+{
+  "lateness_sensitivity": [
+    {
+      "late_pct": 0,
+      "bisrtree_kops": 154.3,
+      "mono_rtree_kops": 33.9,
+      "neo4j_kops": 1032.5,
+      "graphiti_kops": 1037.8
+    },
+    {
+      "late_pct": 10,
+      "bisrtree_kops": 182.9,
+      "mono_rtree_kops": 35.1,
+      "neo4j_kops": 1123.4,
+      "graphiti_kops": 1143.3
+    },
+    {
+      "late_pct": 20,
+      "bisrtree_kops": 212.2,
+      "mono_rtree_kops": 37.4,
+      "neo4j_kops": 1066.0,
+      "graphiti_kops": 1085.8
+    },
+    {
+      "late_pct": 30,
+      "bisrtree_kops": 253.5,
+      "mono_rtree_kops": 40.2,
+      "neo4j_kops": 1043.1,
+      "graphiti_kops": 1090.3
+    },
+    {
+      "late_pct": 40,
+      "bisrtree_kops": 307.3,
+      "mono_rtree_kops": 42.7,
+      "neo4j_kops": 1187.1,
+      "graphiti_kops": 1109.6
+    },
+    {
+      "late_pct": 50,
+      "bisrtree_kops": 381.4,
+      "mono_rtree_kops": 45.0,
+      "neo4j_kops": 1190.5,
+      "graphiti_kops": 1071.7
+    }
+  ],
+  "thread_scaling": [
+    {
+      "threads": 1,
+      "bi_theta_0_0_kops": 269.0,
+      "bi_theta_0_8_kops": 125.0,
+      "bi_theta_1_2_kops": 11.5,
+      "mono_theta_0_0_kops": 45.2
+    },
+    {
+      "threads": 4,
+      "bi_theta_0_0_kops": 226.6,
+      "bi_theta_0_8_kops": 120.1,
+      "bi_theta_1_2_kops": 39.2,
+      "mono_theta_0_0_kops": 39.1
+    },
+    {
+      "threads": 8,
+      "bi_theta_0_0_kops": 220.9,
+      "bi_theta_0_8_kops": 121.1,
+      "bi_theta_1_2_kops": 44.1,
+      "mono_theta_0_0_kops": 38.3
+    },
+    {
+      "threads": 16,
+      "bi_theta_0_0_kops": 214.2,
+      "bi_theta_0_8_kops": 121.5,
+      "bi_theta_1_2_kops": 45.4,
+      "mono_theta_0_0_kops": 37.6
+    },
+    {
+      "threads": 32,
+      "bi_theta_0_0_kops": 205.2,
+      "bi_theta_0_8_kops": 118.0,
+      "bi_theta_1_2_kops": 45.3,
+      "mono_theta_0_0_kops": 37.0
+    },
+    {
+      "threads": 64,
+      "bi_theta_0_0_kops": 201.5,
+      "bi_theta_0_8_kops": 116.5,
+      "bi_theta_1_2_kops": 44.8,
+      "mono_theta_0_0_kops": 35.9
+    }
+  ],
+  "mixed_rw": {
+    "writers_only_kops": 119.9,
+    "writers_with_32_readers_kops": 87.5,
+    "degradation_pct": 27.0
+  },
+  "write_skew_audit": {
+    "strict_2pl_anomalies": 0,
+    "snapshot_isolation_anomalies": 4
+  }
+}

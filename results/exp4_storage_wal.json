@@ -1,0 +1,69 @@
+{
+  "events": 10000000,
+  "bloat": [
+    {
+      "config": "Neo4j (In-Place CRUD)",
+      "versions": 100000,
+      "disk_mb": 61.0,
+      "reduction_vs_append": 0.0
+    },
+    {
+      "config": "Append-Only Event Sourcing",
+      "versions": 10000000,
+      "disk_mb": 4043.6,
+      "reduction_vs_append": 1.0
+    },
+    {
+      "config": "Bi-SRTree (w/o Cover-Set)",
+      "versions": 14562339,
+      "disk_mb": 527.7,
+      "reduction_vs_append": 7.7
+    },
+    {
+      "config": "Bi-SRTree (Cover-Set only)",
+      "versions": 8626923,
+      "disk_mb": 322.0,
+      "reduction_vs_append": 12.6
+    },
+    {
+      "config": "Bi-SRTree (Cover-Set + Coalesc.)",
+      "versions": 8626923,
+      "disk_mb": 302.8,
+      "reduction_vs_append": 13.4
+    }
+  ],
+  "wal_recovery": [
+    {
+      "wal_frames": 100000,
+      "wal_mb": 24.7,
+      "tier1_load_s": 0.011,
+      "redo_undo_s": 0.174,
+      "total_s": 0.185,
+      "torn_bytes_truncated": 6
+    },
+    {
+      "wal_frames": 250000,
+      "wal_mb": 63.0,
+      "tier1_load_s": 0.014,
+      "redo_undo_s": 0.554,
+      "total_s": 0.568,
+      "torn_bytes_truncated": 6
+    },
+    {
+      "wal_frames": 500000,
+      "wal_mb": 126.9,
+      "tier1_load_s": 0.018,
+      "redo_undo_s": 1.347,
+      "total_s": 1.365,
+      "torn_bytes_truncated": 6
+    },
+    {
+      "wal_frames": 1000000,
+      "wal_mb": 254.7,
+      "tier1_load_s": 0.046,
+      "redo_undo_s": 3.856,
+      "total_s": 3.902,
+      "torn_bytes_truncated": 6
+    }
+  ]
+}

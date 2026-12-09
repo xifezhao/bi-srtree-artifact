@@ -1,0 +1,21 @@
+# Rust build artifacts
+/target/
+Cargo.lock
+
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Generated datasets & temporary RocksDB/WAL runs
+/data/
+*.bin
+*.wal
+/tmp/
+
+# OS & editor junk
+.DS_Store
+*.swp
+.idea/
+.vscode/

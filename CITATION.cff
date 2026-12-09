@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or experimental artifact, please cite it as below."
+title: "Serializable Bi-Temporal Knowledge Graph Evolution: Interval Splicing Algebra, Dual-Axis Indexing, and Time-Travel for Agent Memory"
+type: software
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-09"
+repository-code: "https://github.com/xifezhao/bi-srtree-artifact"
+authors:
+  - family-names: "Bi-SRTree"
+    given-names: "Authors"
+keywords:
+  - bi-temporal knowledge graph
+  - interval splicing algebra
+  - spatial-segment indexing
+  - agent memory
+  - serializability
+  - ARIES recovery

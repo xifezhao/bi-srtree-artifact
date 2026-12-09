@@ -1,0 +1,7 @@
+{
+  "total_transactions": 1000000,
+  "threads": 64,
+  "p1_disjoint_violations": 0,
+  "deadlocks": 0,
+  "passed": true
+}

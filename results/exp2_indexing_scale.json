@@ -1,0 +1,197 @@
+[
+  {
+    "scale": 200000,
+    "bisrtree_dram_mb": 18.47,
+    "mono_rtree_inf_mbr_pct": 100.0,
+    "active_lookup": {
+      "bisrtree": {
+        "p50_ms": 0.001,
+        "p95_ms": 0.001,
+        "p99_ms": 0.001,
+        "avg_page_reads": 0.0
+      },
+      "mono_rtree": {
+        "p50_ms": 15.224,
+        "p95_ms": 19.622,
+        "p99_ms": 19.622,
+        "avg_page_reads": 2928.2
+      },
+      "btree_1d": {
+        "p50_ms": 0.004,
+        "p95_ms": 0.006,
+        "p99_ms": 0.006,
+        "avg_page_reads": 1.0
+      }
+    },
+    "historical_as_of": {
+      "bisrtree": {
+        "p50_ms": 0.005,
+        "p95_ms": 0.009,
+        "p99_ms": 0.009,
+        "avg_page_reads": 0.6
+      },
+      "mono_rtree": {
+        "p50_ms": 7.615,
+        "p95_ms": 14.365,
+        "p99_ms": 14.365,
+        "avg_page_reads": 1365.65
+      },
+      "btree_1d": {
+        "p50_ms": 0.004,
+        "p95_ms": 0.005,
+        "p99_ms": 0.005,
+        "avg_page_reads": 1.0
+      }
+    },
+    "range_scan_10pct": {
+      "bisrtree": {
+        "p50_ms": 0.004,
+        "p95_ms": 0.007,
+        "p99_ms": 0.007,
+        "avg_page_reads": 0.65
+      },
+      "mono_rtree": {
+        "p50_ms": 7.672,
+        "p95_ms": 14.51,
+        "p99_ms": 14.51,
+        "avg_page_reads": 1366.8
+      },
+      "btree_1d": {
+        "p50_ms": 0.004,
+        "p95_ms": 0.005,
+        "p99_ms": 0.005,
+        "avg_page_reads": 1.0
+      }
+    }
+  },
+  {
+    "scale": 500000,
+    "bisrtree_dram_mb": 46.21,
+    "mono_rtree_inf_mbr_pct": 100.0,
+    "active_lookup": {
+      "bisrtree": {
+        "p50_ms": 0.001,
+        "p95_ms": 0.006,
+        "p99_ms": 0.006,
+        "avg_page_reads": 0.0
+      },
+      "mono_rtree": {
+        "p50_ms": 38.731,
+        "p95_ms": 50.058,
+        "p99_ms": 50.058,
+        "avg_page_reads": 7356.15
+      },
+      "btree_1d": {
+        "p50_ms": 0.005,
+        "p95_ms": 0.007,
+        "p99_ms": 0.007,
+        "avg_page_reads": 1.0
+      }
+    },
+    "historical_as_of": {
+      "bisrtree": {
+        "p50_ms": 0.005,
+        "p95_ms": 0.016,
+        "p99_ms": 0.016,
+        "avg_page_reads": 0.65
+      },
+      "mono_rtree": {
+        "p50_ms": 17.523,
+        "p95_ms": 36.803,
+        "p99_ms": 36.803,
+        "avg_page_reads": 3178.15
+      },
+      "btree_1d": {
+        "p50_ms": 0.005,
+        "p95_ms": 0.007,
+        "p99_ms": 0.007,
+        "avg_page_reads": 1.0
+      }
+    },
+    "range_scan_10pct": {
+      "bisrtree": {
+        "p50_ms": 0.005,
+        "p95_ms": 0.012,
+        "p99_ms": 0.012,
+        "avg_page_reads": 0.8
+      },
+      "mono_rtree": {
+        "p50_ms": 19.718,
+        "p95_ms": 37.339,
+        "p99_ms": 37.339,
+        "avg_page_reads": 3436.7
+      },
+      "btree_1d": {
+        "p50_ms": 0.005,
+        "p95_ms": 0.006,
+        "p99_ms": 0.006,
+        "avg_page_reads": 1.0
+      }
+    }
+  },
+  {
+    "scale": 1000000,
+    "bisrtree_dram_mb": 92.25,
+    "mono_rtree_inf_mbr_pct": 100.0,
+    "active_lookup": {
+      "bisrtree": {
+        "p50_ms": 0.001,
+        "p95_ms": 0.002,
+        "p99_ms": 0.002,
+        "avg_page_reads": 0.0
+      },
+      "mono_rtree": {
+        "p50_ms": 90.739,
+        "p95_ms": 102.462,
+        "p99_ms": 102.462,
+        "avg_page_reads": 14902.15
+      },
+      "btree_1d": {
+        "p50_ms": 0.008,
+        "p95_ms": 0.014,
+        "p99_ms": 0.014,
+        "avg_page_reads": 1.0
+      }
+    },
+    "historical_as_of": {
+      "bisrtree": {
+        "p50_ms": 0.008,
+        "p95_ms": 0.024,
+        "p99_ms": 0.024,
+        "avg_page_reads": 0.8
+      },
+      "mono_rtree": {
+        "p50_ms": 41.11,
+        "p95_ms": 81.31,
+        "p99_ms": 81.31,
+        "avg_page_reads": 6611.4
+      },
+      "btree_1d": {
+        "p50_ms": 0.008,
+        "p95_ms": 0.01,
+        "p99_ms": 0.01,
+        "avg_page_reads": 1.0
+      }
+    },
+    "range_scan_10pct": {
+      "bisrtree": {
+        "p50_ms": 0.01,
+        "p95_ms": 0.023,
+        "p99_ms": 0.023,
+        "avg_page_reads": 1.15
+      },
+      "mono_rtree": {
+        "p50_ms": 40.537,
+        "p95_ms": 81.607,
+        "p99_ms": 81.607,
+        "avg_page_reads": 6921.7
+      },
+      "btree_1d": {
+        "p50_ms": 0.008,
+        "p95_ms": 0.01,
+        "p99_ms": 0.01,
+        "avg_page_reads": 1.0
+      }
+    }
+  }
+]
