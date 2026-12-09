@@ -7,7 +7,7 @@
 
 ## 2. Functionality
 - **Build (with real RocksDB compact storage)**: `cargo build --release --bins --features rocksdb-backend`
-- **Unit & Property-Based Tests (P1–P5)**: `cargo test --release --features pbt-full` (scales PBT case count 20× via `#[cfg(feature = "pbt-full")]`)
+- **Unit & Property-Based Tests (P1–P5)**: `cargo test --release --features pbt-full` (scales PBT case count **8×**, from 64 to 512 cases via `#[cfg(feature = "pbt-full")]`)
 - **Live Deadlock Watchdog**: `pbt_verify` monitors atomic transaction progress across all 64 worker threads and detects stalls/deadlocks in real time.
 - **Strict Schema & Invariant Validator**: `python3 scripts/validate_results.py results/` checks JSON schemas, metric bounds, `eval/judge.sha256` integrity, and cross-file invariants.
 
@@ -21,8 +21,8 @@
 | Manuscript Item | Exact Command / Binary | Output File | Reference Testbed |
 | :--- | :--- | :--- | :--- |
 | Invariant Check (P1–P5) | `pbt_verify --txs 1000000 --threads 64` | `results/pbt_audit.json` | 64-core `ecs.c8i.16xlarge` |
-| Table 3 (PIT Accuracy) | `bench_pit_accuracy --events 50000 --queries-per-class 10000 --late-ratio 0.25` | `results/exp1_pit_accuracy.json` | 64-core `ecs.c8i.16xlarge` |
-| Figure 3 (LLM Hallucination) | `python3 eval/run_llm_e2e_eval.py --verify-judge-hash eval/judge.sha256` | `results/exp1_agent_eval.json` | Google Colab Tesla T4 GPU |
-| Figure 4 & Table 2 (Indexing) | `bench_indexing_scale --scales 200000,500000,1000000` | `results/exp2_indexing_scale.json` | 64-core `ecs.c8i.16xlarge` |
-| Figure 5 (Concurrency) | `bench_concurrency --threads 64` | `results/exp3_concurrency.json` | 64-core `ecs.c8i.16xlarge` |
+| Table 3 (PIT Accuracy) | `bench_pit_accuracy --events 50000 --queries 10000 --late 0.25` | `results/exp1_pit_accuracy.json` | 64-core `ecs.c8i.16xlarge` |
+| Figure 3 (LLM Hallucination) | `python3 -m eval.run_llm_e2e_eval --entities 25 --seed 42 --verify-judge-hash eval/judge.sha256` | `results/exp1_agent_eval.json` | Google Colab Tesla T4 GPU |
+| Figure 4 & Table 2 (Indexing) | `bench_indexing_scale --scales 200000,500000,1000000 --keys 100000 --queries 10000` | `results/exp2_indexing_scale.json` | 64-core `ecs.c8i.16xlarge` |
+| Figure 5 (Concurrency) | `bench_concurrency --keys 100000 --ops-per-run 80000 --threads 1,4,8,16,32,64` | `results/exp3_concurrency.json` | 64-core `ecs.c8i.16xlarge` |
 | Tables 4 & 5 (Bloat & WAL) | `bench_storage_wal --events 10000000 --keys 100000` (`--features rocksdb-backend`) | `results/exp4_storage_wal.json` | 64-core `ecs.c8i.16xlarge` |

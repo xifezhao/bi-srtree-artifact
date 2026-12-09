@@ -31,6 +31,8 @@ struct PbtAuditReport {
     p1_disjoint_violations: usize,
     deadlocks: usize,
     passed: bool,
+    #[serde(rename = "_provenance")]
+    provenance: bi_srtree::Provenance,
 }
 
 fn main() -> std::io::Result<()> {
@@ -122,6 +124,7 @@ fn main() -> std::io::Result<()> {
         p1_disjoint_violations: violations,
         deadlocks: observed_deadlocks,
         passed: violations == 0 && observed_deadlocks == 0,
+        provenance: bi_srtree::Provenance::capture(args.seed, "Concurrent PBT invariant & deadlock audit"),
     };
     std::fs::write(&args.out, serde_json::to_string_pretty(&report).unwrap())?;
     println!("PBT Audit: {} txs | violations={} | passed={}", report.total_transactions, violations, report.passed);

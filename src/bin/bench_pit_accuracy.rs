@@ -62,6 +62,8 @@ struct PitReport {
     queries_per_class: usize,
     late_ratio: f64,
     results: Vec<BackendResult>,
+    #[serde(rename = "_provenance")]
+    provenance: bi_srtree::Provenance,
 }
 
 fn eval_queries<F>(
@@ -214,6 +216,10 @@ fn main() -> std::io::Result<()> {
         queries_per_class: args.queries,
         late_ratio: args.late,
         results: vec![res_neo, res_gr, res_ap, res_bi],
+        provenance: bi_srtree::Provenance::capture(
+            args.seed,
+            "In-Place CRUD and Single-Temporal Edge entries are deterministic in-memory algebraic proxies.",
+        ),
     };
 
     std::fs::write(&args.out, serde_json::to_string_pretty(&report).unwrap())?;

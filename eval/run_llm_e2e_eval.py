@@ -136,9 +136,9 @@ def main():
 
     backends = {
         "Bi-SRTree (Ours)": BiSRTreeMemory(),
-        "Zep / Graphiti": ZepGraphitiMemory(),
-        "Neo4j (CRUD)": Neo4jCrudMemory(),
-        "Pgvector (Flat)": PgvectorFlatMemory(model=bge_model, top_k=5),
+        "Single-Temporal Edge Proxy (Graphiti-style)": ZepGraphitiMemory(),
+        "In-Place CRUD Proxy (Neo4j-style)": Neo4jCrudMemory(),
+        "Flat Dense Vector RAG (BGE-large)": PgvectorFlatMemory(model=bge_model, top_k=5),
     }
 
     # Replay ingestion and collect retrieved contexts for every query
@@ -153,7 +153,7 @@ def main():
         for b in backends.values():
             b.ingest(ev)
         if ev.x_seq in queries_by_x:
-            backends["Pgvector (Flat)"].build_index()
+            backends["Flat Dense Vector RAG (BGE-large)"].build_index()
             for q in queries_by_x[ev.x_seq]:
                 for bname, b in backends.items():
                     vals = b.retrieve(q)
@@ -197,6 +197,8 @@ def main():
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
+    import sys as _sys
+    from datetime import datetime, timezone
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(
@@ -207,6 +209,14 @@ def main():
                 "judge_sha256": prompt_hash,
                 "models": model_ids,
                 "results": all_results,
+                "_provenance": {
+                    "command": " ".join(_sys.argv),
+                    "seed": args.seed,
+                    "temperature": 0.0,
+                    "embedder": "BAAI/bge-large-en-v1.5",
+                    "recorded_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "dataset_note": "Synthetic multi-session temporal evolution episodes modeled after LoCoMo/LongMemEval/BEAM protocols.",
+                },
             },
             indent=2,
         ),

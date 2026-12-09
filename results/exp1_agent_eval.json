@@ -35,7 +35,7 @@
           "total": 25
         }
       },
-      "Zep / Graphiti": {
+      "Single-Temporal Edge Proxy (Graphiti-style)": {
         "1": {
           "hallucination_pct": 0.0,
           "errors": 0,
@@ -62,7 +62,7 @@
           "total": 25
         }
       },
-      "Neo4j (CRUD)": {
+      "In-Place CRUD Proxy (Neo4j-style)": {
         "1": {
           "hallucination_pct": 0.0,
           "errors": 0,
@@ -89,7 +89,7 @@
           "total": 25
         }
       },
-      "Pgvector (Flat)": {
+      "Flat Dense Vector RAG (BGE-large)": {
         "1": {
           "hallucination_pct": 84.0,
           "errors": 21,
@@ -145,7 +145,7 @@
           "total": 25
         }
       },
-      "Zep / Graphiti": {
+      "Single-Temporal Edge Proxy (Graphiti-style)": {
         "1": {
           "hallucination_pct": 0.0,
           "errors": 0,
@@ -172,7 +172,7 @@
           "total": 25
         }
       },
-      "Neo4j (CRUD)": {
+      "In-Place CRUD Proxy (Neo4j-style)": {
         "1": {
           "hallucination_pct": 0.0,
           "errors": 0,
@@ -199,7 +199,7 @@
           "total": 25
         }
       },
-      "Pgvector (Flat)": {
+      "Flat Dense Vector RAG (BGE-large)": {
         "1": {
           "hallucination_pct": 72.0,
           "errors": 18,

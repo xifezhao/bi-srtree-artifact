@@ -31,8 +31,8 @@ struct LatenessPoint {
     late_pct: usize,
     bisrtree_kops: f64,
     mono_rtree_kops: f64,
-    neo4j_kops: f64,
-    graphiti_kops: f64,
+    crud_proxy_kops: f64,
+    single_temp_proxy_kops: f64,
 }
 
 #[derive(Serialize)]
@@ -63,6 +63,8 @@ struct Exp3Report {
     thread_scaling: Vec<ThreadScalingPoint>,
     mixed_rw: MixedRwResult,
     write_skew_audit: WriteSkewAudit,
+    #[serde(rename = "_provenance")]
+    provenance: bi_srtree::Provenance,
 }
 
 fn build_zipf_cdf(n: u64, theta: f64) -> Vec<f64> {
@@ -219,13 +221,13 @@ fn main() -> std::io::Result<()> {
         for h in hs2 { h.join().unwrap(); }
         let gr_k = ((ops_t * 16) as f64 / t1.elapsed().as_secs_f64()) / 1000.0;
 
-        println!("Late {:2}% | Bi={:.1}K | MonoR*={:.1}K | Neo4j={:.1}K | Graphiti={:.1}K", late_pct, bi_k, mo_k, neo_k, gr_k);
+        println!("Late {:2}% | Bi={:.1}K | MonoR*={:.1}K | CRUDProxy={:.1}K | SingleTempProxy={:.1}K", late_pct, bi_k, mo_k, neo_k, gr_k);
         lateness_sensitivity.push(LatenessPoint {
             late_pct,
             bisrtree_kops: (bi_k * 10.0).round() / 10.0,
             mono_rtree_kops: (mo_k * 10.0).round() / 10.0,
-            neo4j_kops: (neo_k * 10.0).round() / 10.0,
-            graphiti_kops: (gr_k * 10.0).round() / 10.0,
+            crud_proxy_kops: (neo_k * 10.0).round() / 10.0,
+            single_temp_proxy_kops: (gr_k * 10.0).round() / 10.0,
         });
     }
 
@@ -333,6 +335,10 @@ fn main() -> std::io::Result<()> {
             strict_2pl_anomalies: s2pl_anom,
             snapshot_isolation_anomalies: si_anom,
         },
+        provenance: bi_srtree::Provenance::capture(
+            args.seed,
+            "crud_proxy_kops and single_temp_proxy_kops measure lock-free in-memory proxies omitting 2D spatial indexing and WAL persistence.",
+        ),
     };
     std::fs::write(&args.out, serde_json::to_string_pretty(&report).unwrap())?;
     println!("Exp 3 Concurrency saved to {}", args.out.display());

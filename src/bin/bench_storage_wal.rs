@@ -54,6 +54,8 @@ struct Exp4Report {
     events: usize,
     bloat: Vec<BloatRow>,
     wal_recovery: Vec<WalRecoveryRow>,
+    #[serde(rename = "_provenance")]
+    provenance: bi_srtree::Provenance,
 }
 
 fn main() -> std::io::Result<()> {
@@ -240,6 +242,10 @@ fn main() -> std::io::Result<()> {
         events: args.events,
         bloat,
         wal_recovery,
+        provenance: bi_srtree::Provenance::capture(
+            args.seed,
+            "Bi-SRTree footprints use real on-disk RocksDB SSTables when built with --features rocksdb-backend; CRUD proxy is a 640 B/rec estimate.",
+        ),
     };
     std::fs::write(&args.out, serde_json::to_string_pretty(&report).unwrap())?;
     println!("Exp 4 Storage & WAL saved to {}", args.out.display());

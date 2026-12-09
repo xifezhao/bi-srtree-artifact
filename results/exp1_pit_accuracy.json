@@ -4,7 +4,7 @@
   "late_ratio": 0.25,
   "results": [
     {
-      "backend": "Neo4j (In-Place CRUD)",
+      "backend": "In-Place CRUD Proxy (Neo4j-style)",
       "current": {
         "precision": 100.0,
         "recall": 78.7
@@ -19,7 +19,7 @@
       }
     },
     {
-      "backend": "Zep / Graphiti (Temporal KG)",
+      "backend": "Single-Temporal Edge Proxy (Graphiti-style)",
       "current": {
         "precision": 100.0,
         "recall": 99.8

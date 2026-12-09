@@ -2,7 +2,7 @@
   "events": 10000000,
   "bloat": [
     {
-      "config": "Neo4j (In-Place CRUD)",
+      "config": "In-Place CRUD Proxy (est. 640 B/rec)",
       "versions": 100000,
       "disk_mb": 61.0,
       "reduction_vs_append": 0.0

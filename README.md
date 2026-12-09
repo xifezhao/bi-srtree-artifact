@@ -34,10 +34,10 @@ Measured on a 64-core Intel Xeon Platinum 8575C (`ecs.c8i.16xlarge`, 121 GiB RAM
 | Manuscript Item | Exact Command / Binary | Archived Output | Verified Headline Result |
 | :--- | :--- | :--- | :--- |
 | Invariant Audit (P1–P5) | `cargo test --release --features pbt-full` & `pbt_verify --txs 1000000 --threads 64` | `results/pbt_audit.json` | 1,000,000 64-thread txs; **0** P1 violations, **0** deadlocks |
-| Table 3 (PIT Accuracy) | `bench_pit_accuracy --events 50000 --queries-per-class 10000 --late-ratio 0.25` | `results/exp1_pit_accuracy.json` | Bi-SRTree **100.0%** Macro-F1 (CRUD proxy 30.1%, Single-Temp proxy 75.8%) |
-| Figure 3 (LLM Hallucination) | `python3 eval/run_llm_e2e_eval.py --out results/exp1_agent_eval.json` | `results/exp1_agent_eval.json` | **0.0%** (0/125) on Qwen2.5-7B/3B (vs. 56% Graphiti-proxy, 68% CRUD-proxy, 92–100% Flat Dense RAG) |
-| Figure 4 & Table 2 (Indexing) | `bench_indexing_scale --scales 200000,500000,1000000` | `results/exp2_indexing_scale.json` | 1M cold `AS OF` P95 **0.024 ms** / **0.80 pg** (**3,388×** vs. 2D R\*) |
-| Figure 5 (Concurrency) | `bench_concurrency --threads 64` | `results/exp3_concurrency.json` | **381.4K ops/s** (16T, 50% late; **8.5×** R\*); **0** Strict 2PL vs. **4** SI write-skew |
+| Table 3 (PIT Accuracy) | `bench_pit_accuracy --events 50000 --queries 10000 --late 0.25` | `results/exp1_pit_accuracy.json` | Bi-SRTree **100.0%** Macro-F1 (CRUD proxy 30.1%, Single-Temp proxy 75.8%) |
+| Figure 3 (LLM Hallucination) | `python3 -m eval.run_llm_e2e_eval --entities 25 --seed 42 --verify-judge-hash eval/judge.sha256 --out results/exp1_agent_eval.json` | `results/exp1_agent_eval.json` | **0.0%** (0/125) on Qwen2.5-7B/3B (vs. 56% Single-Temp proxy, 68% CRUD proxy, 92–100% Flat Dense RAG) |
+| Figure 4 & Table 2 (Indexing) | `bench_indexing_scale --scales 200000,500000,1000000 --keys 100000 --queries 10000` | `results/exp2_indexing_scale.json` | 1M cold `AS OF` P95 **0.024 ms** / **0.80 pg** (**3,388×** vs. 2D R\*) |
+| Figure 5 (Concurrency) | `bench_concurrency --keys 100000 --ops-per-run 80000 --threads 1,4,8,16,32,64` | `results/exp3_concurrency.json` | **381.4K ops/s** (16T, 50% late; **8.5×** R\*); **0** Strict 2PL vs. **4** SI write-skew |
 | Tables 4 & 5 (Storage & WAL) | `bench_storage_wal --events 10000000 --keys 100000` (`--features rocksdb-backend`) | `results/exp4_storage_wal.json` | 10M RocksDB **302.8 MB** (**13.4×** vs. append-only); 1M WAL replay **3.902 s** |
 
 ## Quick Start
@@ -65,7 +65,8 @@ bash scripts/reproduce_all.sh
 python3 scripts/validate_results.py results/
 ```
 
-### 5. Dockerized Reproduction
+### 5. Dockerized Reproduction (CPU System Benchmarks & PBT)
+> **Scope Note**: The default Docker `CMD` runs `scripts/reproduce_all.sh --skip-llm`, reproducing all Rust/RocksDB system benchmarks (`Exp 1a`, `Exp 2`, `Exp 3`, `Exp 4`) and the 1M-tx PBT audit on CPU while skipping GPU LLM inference (`Figure 3`, which requires a CUDA GPU host via step 3 above).
 ```bash
 docker build -t bi-srtree-artifact .
 docker run --rm -v $(pwd)/results:/workspace/results bi-srtree-artifact

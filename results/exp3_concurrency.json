@@ -4,43 +4,43 @@
       "late_pct": 0,
       "bisrtree_kops": 154.3,
       "mono_rtree_kops": 33.9,
-      "neo4j_kops": 1032.5,
-      "graphiti_kops": 1037.8
+      "crud_proxy_kops": 1032.5,
+      "single_temp_proxy_kops": 1037.8
     },
     {
       "late_pct": 10,
       "bisrtree_kops": 182.9,
       "mono_rtree_kops": 35.1,
-      "neo4j_kops": 1123.4,
-      "graphiti_kops": 1143.3
+      "crud_proxy_kops": 1123.4,
+      "single_temp_proxy_kops": 1143.3
     },
     {
       "late_pct": 20,
       "bisrtree_kops": 212.2,
       "mono_rtree_kops": 37.4,
-      "neo4j_kops": 1066.0,
-      "graphiti_kops": 1085.8
+      "crud_proxy_kops": 1066.0,
+      "single_temp_proxy_kops": 1085.8
     },
     {
       "late_pct": 30,
       "bisrtree_kops": 253.5,
       "mono_rtree_kops": 40.2,
-      "neo4j_kops": 1043.1,
-      "graphiti_kops": 1090.3
+      "crud_proxy_kops": 1043.1,
+      "single_temp_proxy_kops": 1090.3
     },
     {
       "late_pct": 40,
       "bisrtree_kops": 307.3,
       "mono_rtree_kops": 42.7,
-      "neo4j_kops": 1187.1,
-      "graphiti_kops": 1109.6
+      "crud_proxy_kops": 1187.1,
+      "single_temp_proxy_kops": 1109.6
     },
     {
       "late_pct": 50,
       "bisrtree_kops": 381.4,
       "mono_rtree_kops": 45.0,
-      "neo4j_kops": 1190.5,
-      "graphiti_kops": 1071.7
+      "crud_proxy_kops": 1190.5,
+      "single_temp_proxy_kops": 1071.7
     }
   ],
   "thread_scaling": [

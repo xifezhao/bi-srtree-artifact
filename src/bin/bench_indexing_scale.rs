@@ -42,6 +42,8 @@ struct ScalePointResult {
     active_lookup: IndexComparison,
     historical_as_of: IndexComparison,
     range_scan_10pct: IndexComparison,
+    #[serde(rename = "_provenance")]
+    provenance: bi_srtree::Provenance,
 }
 
 #[derive(Serialize)]
@@ -226,6 +228,7 @@ fn main() -> std::io::Result<()> {
             active_lookup: active_cmp,
             historical_as_of: hist_cmp,
             range_scan_10pct: range_cmp,
+            provenance: bi_srtree::Provenance::capture(args.seed, "Cold-disk indexing scale benchmark"),
         });
 
         let _ = std::fs::remove_dir_all(&work_dir);
