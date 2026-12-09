@@ -1,8 +1,9 @@
 """
-Multi-session evolving entity-state benchmark generator & loader for
-LoCoMo, LongMemEval-Temporal, and BEAM-Temporal evaluation protocols.
-Generates realistic lexical-overlap updates across update depths k_upd in {1, 2, 4, 8, 16}
-with both forward evolutions (Case A) and retroactive errata corrections (Case C).
+Deterministic synthetic multi-session entity-state benchmark generator
+modeled after the temporal-update protocols of LoCoMo, LongMemEval-Temporal,
+and BEAM-Temporal. Generates controlled lexical-overlap updates across update
+depths k_upd in {1, 2, 4, 8, 16} with both forward evolutions (Case A) and
+retroactive errata corrections (Case C) using exact ground-truth timelines.
 """
 
 import random

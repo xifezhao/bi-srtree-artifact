@@ -65,5 +65,12 @@
       "total_s": 3.902,
       "torn_bytes_truncated": 6
     }
-  ]
+  ],
+  "_provenance": {
+    "hardware": "Alibaba Cloud ecs.c8i.16xlarge (64 vCPU Intel Xeon Platinum 8575C, 121 GiB RAM, Ubuntu 22.04)",
+    "command": "./target/release/bench_storage_wal --events 10000000 --keys 100000 --wal-lengths 100000,250000,500000,1000000 --out results/exp4_storage_wal.json (built with --features rocksdb-backend)",
+    "seed": 42,
+    "recorded_at_utc": "2026-12-09T01:28:00Z",
+    "storage_note": "Bi-SRTree sizes are real on-disk RocksDB SSTable measurements (16KB blocks, 10-bit Bloom, LZ4); In-Place CRUD entry is an analytical 640 B/record estimate."
+  }
 }

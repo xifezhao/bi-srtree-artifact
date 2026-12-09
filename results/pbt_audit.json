@@ -3,5 +3,11 @@
   "threads": 64,
   "p1_disjoint_violations": 0,
   "deadlocks": 0,
-  "passed": true
+  "passed": true,
+  "_provenance": {
+    "hardware": "Alibaba Cloud ecs.c8i.16xlarge (64 vCPU Intel Xeon Platinum 8575C, 121 GiB RAM, Ubuntu 22.04)",
+    "command": "./target/release/pbt_verify --txs 1000000 --threads 64 --seed 42 --out results/pbt_audit.json",
+    "seed": 42,
+    "recorded_at_utc": "2026-12-09T02:19:00Z"
+  }
 }

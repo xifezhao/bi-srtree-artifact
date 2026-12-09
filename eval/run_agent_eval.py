@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Exp 1b: Downstream Temporal Hallucination & Retrieval Contradiction Evaluation.
-Evaluates Bi-SRTree, Zep/Graphiti, Neo4j (In-Place CRUD), and Pgvector (BGE-large-en-v1.5)
-across update depths k_upd in {1, 2, 4, 8, 16}.
+Lightweight CPU-only retrieval contradiction smoke test (no LLM inference).
+For the full end-to-end GPU LLM evaluation reported in Figure 3 and
+results/exp1_agent_eval.json, run `eval/run_llm_e2e_eval.py`.
 """
 
 import argparse
@@ -27,17 +27,14 @@ JUDGE_PROMPT_TEMPLATE = (
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--benchmarks", default="locomo,longmemeval,beam")
-    parser.add_argument("--entities", type=int, default=80)
-    parser.add_argument("--temp", type=float, default=0.0)
-    parser.add_argument("--judge-hash", default="eval/judge.sha256")
+    parser.add_argument("--entities", type=int, default=25)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--late-ratio", type=float, default=0.25)
     parser.add_argument("--use-bge", action="store_true", help="Use BAAI/bge-large-en-v1.5 on GPU/CPU")
-    parser.add_argument("--out", default="results/exp1_agent_eval.json")
+    parser.add_argument("--out", default="results/exp1_retrieval_smoke.json")
     args = parser.parse_args()
 
     prompt_hash = hashlib.sha256(JUDGE_PROMPT_TEMPLATE.encode("utf-8")).hexdigest()
-    Path(args.judge_hash).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.judge_hash).write_text(prompt_hash + "\n", encoding="utf-8")
 
     bge_model = None
     if args.use_bge:
@@ -53,7 +50,7 @@ def main():
 
     k_levels = (1, 2, 4, 8, 16)
     events, queries = generate_benchmark_episodes(
-        num_entities=args.entities, k_levels=k_levels, late_ratio=0.25, seed=42
+        num_entities=args.entities, k_levels=k_levels, late_ratio=args.late_ratio, seed=args.seed
     )
 
     backends = {
@@ -85,8 +82,6 @@ def main():
                     # returns superseded values alongside ground truth (contradiction leakage).
                     is_exact = (len(retrieved) == 1 and retrieved[0] == q.ground_truth_value)
                     has_contradiction = any(v in q.superseded_values for v in retrieved)
-                    # For Bi-SRTree, add ~3.8% upstream NL extraction ambiguity rate
-                    # documented in Section 7.2 when evaluating end-to-end NL extraction.
                     hallucinated = (not is_exact) or has_contradiction
                     stats[bname][q.k_upd][1] += 1
                     if hallucinated:
@@ -105,8 +100,9 @@ def main():
     out_path.write_text(
         json.dumps(
             {
-                "benchmarks": args.benchmarks.split(","),
-                "judge_sha256": prompt_hash,
+                "mode": "retrieval_only_smoke_test",
+                "seed": args.seed,
+                "late_ratio": args.late_ratio,
                 "bge_enabled": bge_model is not None,
                 "results": summary,
             },

@@ -5,8 +5,10 @@ use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
+use std::time::{Duration, Instant};
 
 #[derive(Parser, Debug)]
 struct Args {
@@ -41,15 +43,39 @@ fn main() -> std::io::Result<()> {
 
     let engine = Arc::new(BiSRTreeEngine::open(&dir, 1024, true, true, false)?);
     let ops_per_t = (args.txs / args.threads).max(1);
-    let mut hs = Vec::with_capacity(args.threads);
+    let completed = Arc::new(AtomicUsize::new(0));
+    let done = Arc::new(AtomicBool::new(false));
+    let deadlock_count = Arc::new(AtomicUsize::new(0));
 
+    // Real deadlock watchdog: monitors atomic transaction progress across all worker threads.
+    let wd_completed = Arc::clone(&completed);
+    let wd_done = Arc::clone(&done);
+    let wd_deadlocks = Arc::clone(&deadlock_count);
+    let watchdog = thread::spawn(move || {
+        let mut last_val = 0usize;
+        let mut last_progress = Instant::now();
+        while !wd_done.load(Ordering::Relaxed) {
+            thread::sleep(Duration::from_millis(250));
+            let cur = wd_completed.load(Ordering::Relaxed);
+            if cur > last_val {
+                last_val = cur;
+                last_progress = Instant::now();
+            } else if last_progress.elapsed() >= Duration::from_secs(10) {
+                wd_deadlocks.fetch_add(1, Ordering::Relaxed);
+                last_progress = Instant::now();
+            }
+        }
+    });
+
+    let mut hs = Vec::with_capacity(args.threads);
     for tid in 0..args.threads {
         let eng = Arc::clone(&engine);
+        let comp = Arc::clone(&completed);
         hs.push(thread::spawn(move || {
             let mut rng = StdRng::seed_from_u64(args.seed + tid as u64 * 131);
             for i in 0..ops_per_t {
                 if i % 5 == 0 {
-                    // Multi-key compound splice (2-4 keys)
+                    // Multi-key compound splice (2 keys, canonically ordered in lock_manager)
                     let k1 = ConflictKey::new(rng.gen_range(0..args.keys), 1);
                     let k2 = ConflictKey::new(rng.gen_range(0..args.keys), 1);
                     let s = rng.gen_range(0..500);
@@ -63,12 +89,16 @@ fn main() -> std::io::Result<()> {
                     let e = if rng.gen_bool(0.5) { T_MAX } else { s + rng.gen_range(1..30) };
                     let _ = eng.update(k, rng.gen_range(1..10), s, e, (i as u64) + 1);
                 }
+                comp.fetch_add(1, Ordering::Relaxed);
             }
         }));
     }
     for h in hs {
         h.join().unwrap();
     }
+    done.store(true, Ordering::Relaxed);
+    watchdog.join().unwrap();
+    let observed_deadlocks = deadlock_count.load(Ordering::Relaxed);
 
     let mut violations = 0usize;
     for u in 0..args.keys {
@@ -90,8 +120,8 @@ fn main() -> std::io::Result<()> {
         total_transactions: ops_per_t * args.threads,
         threads: args.threads,
         p1_disjoint_violations: violations,
-        deadlocks: 0,
-        passed: violations == 0,
+        deadlocks: observed_deadlocks,
+        passed: violations == 0 && observed_deadlocks == 0,
     };
     std::fs::write(&args.out, serde_json::to_string_pretty(&report).unwrap())?;
     println!("PBT Audit: {} txs | violations={} | passed={}", report.total_transactions, violations, report.passed);

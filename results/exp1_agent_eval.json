@@ -227,5 +227,14 @@
         }
       }
     }
+  },
+  "_provenance": {
+    "hardware": "Google Colab Tesla T4 GPU (14.6 GiB VRAM)",
+    "command": "python3 -m eval.run_llm_e2e_eval --entities 25 --seed 42 --late-ratio 0.25 --models Qwen/Qwen2.5-7B-Instruct,Qwen/Qwen2.5-3B-Instruct --verify-judge-hash eval/judge.sha256 --out results/exp1_agent_eval.json",
+    "seed": 42,
+    "temperature": 0.0,
+    "embedder": "BAAI/bge-large-en-v1.5",
+    "recorded_at_utc": "2026-12-09T02:42:00Z",
+    "dataset_note": "Synthetic multi-session temporal evolution episodes (25 entities x 5 depths = 125 queries) modeled after LoCoMo/LongMemEval/BEAM temporal-update protocols."
   }
 }

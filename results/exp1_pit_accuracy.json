@@ -63,5 +63,12 @@
         "recall": 100.0
       }
     }
-  ]
+  ],
+  "_provenance": {
+    "hardware": "Alibaba Cloud ecs.c8i.16xlarge (64 vCPU Intel Xeon Platinum 8575C, 121 GiB RAM, Ubuntu 22.04)",
+    "command": "./target/release/bench_pit_accuracy --events 50000 --queries 10000 --late 0.25 --out results/exp1_pit_accuracy.json",
+    "seed": 42,
+    "recorded_at_utc": "2026-12-09T01:22:00Z",
+    "baseline_note": "Neo4j and Zep/Graphiti entries in this microbenchmark are deterministic in-memory Rust algebraic proxies (InPlaceCrudGraph, SingleTemporalKg)."
+  }
 }

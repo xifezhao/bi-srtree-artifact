@@ -85,8 +85,13 @@ fn assert_p2_oracle(
     }
 }
 
+#[cfg(feature = "pbt-full")]
+const PBT_CASES: u32 = 512;
+#[cfg(not(feature = "pbt-full"))]
+const PBT_CASES: u32 = 64;
+
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
+    #![proptest_config(ProptestConfig::with_cases(PBT_CASES))]
     #[test]
     fn prop_p1_p2_p3_p4_splicing_and_coalescing(
         ops in prop::collection::vec((0u64..3, 1u64..5, 0i64..40, 1i64..20, prop::bool::ANY), 1..40)

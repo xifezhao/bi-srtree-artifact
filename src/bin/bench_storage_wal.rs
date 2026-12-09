@@ -152,7 +152,7 @@ fn main() -> std::io::Result<()> {
 
     let bloat = vec![
         BloatRow {
-            config: "Neo4j (In-Place CRUD)".into(),
+            config: "In-Place CRUD Proxy (est. 640 B/rec)".into(),
             versions: neo_vers,
             disk_mb: (neo_mb * 10.0).round() / 10.0,
             reduction_vs_append: 0.0,

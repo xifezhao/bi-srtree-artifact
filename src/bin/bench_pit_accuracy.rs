@@ -187,7 +187,7 @@ fn main() -> std::io::Result<()> {
     };
 
     let res_neo = BackendResult {
-        backend: "Neo4j (In-Place CRUD)".to_string(),
+        backend: "In-Place CRUD Proxy (Neo4j-style)".to_string(),
         current: eval_queries(&q_current, |k, tv, tx| neo4j.lookup_as_of(&k, tv, tx)),
         retroactive: eval_queries(&q_retro, |k, tv, tx| neo4j.lookup_as_of(&k, tv, tx)),
         epistemic: eval_queries(&q_epistemic, |k, tv, tx| neo4j.lookup_as_of(&k, tv, tx)),
@@ -200,7 +200,7 @@ fn main() -> std::io::Result<()> {
     let _ = gr_map;
 
     let res_gr = BackendResult {
-        backend: "Zep / Graphiti (Temporal KG)".to_string(),
+        backend: "Single-Temporal Edge Proxy (Graphiti-style)".to_string(),
         current: eval_queries(&q_current, |k, tv, _tx| graphiti.lookup_as_of(&k, tv, i64::MAX / 4)),
         retroactive: eval_queries(&q_retro, |k, tv, _tx| graphiti.lookup_as_of(&k, tv, i64::MAX / 4)),
         epistemic: eval_queries(&q_epistemic, |k, tv, tx| {

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
 Exp 1b: End-to-End Open-Source LLM Temporal Hallucination Evaluation on GPU.
-Evaluates Bi-SRTree, Zep/Graphiti, Neo4j (CRUD), and Pgvector (BGE-large-en-v1.5)
-by passing retrieved memory contexts into open-weights LLMs at temperature T=0.0.
+Evaluates Bi-SRTree against in-memory algebraic proxies (Graphiti-style single-temporal
+and Neo4j-style in-place CRUD) and Flat Dense Vector RAG (BAAI/bge-large-en-v1.5)
+by passing retrieved memory contexts into open-weights LLMs at greedy T=0.0.
 """
 
 import argparse
@@ -90,15 +91,32 @@ def is_hallucinated(answer: str, ground_truth: str, superseded: List[str]) -> bo
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--entities", type=int, default=40)
+    parser.add_argument("--entities", type=int, default=25)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--late-ratio", type=float, default=0.25)
     parser.add_argument("--models", default="Qwen/Qwen2.5-7B-Instruct,Qwen/Qwen2.5-3B-Instruct")
-    parser.add_argument("--judge-hash", default="eval/judge.sha256")
+    parser.add_argument("--verify-judge-hash", default="eval/judge.sha256",
+                        help="Read-only verification of frozen judge prompt SHA-256")
+    parser.add_argument("--update-judge-hash", action="store_true",
+                        help="Explicitly overwrite judge hash file (disabled by default)")
     parser.add_argument("--out", default="results/exp1_agent_eval.json")
     args = parser.parse_args()
 
     prompt_hash = hashlib.sha256(JUDGE_PROMPT_TEMPLATE.encode("utf-8")).hexdigest()
-    Path(args.judge_hash).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.judge_hash).write_text(prompt_hash + "\n", encoding="utf-8")
+    hash_path = Path(args.verify_judge_hash)
+    if args.update_judge_hash:
+        hash_path.parent.mkdir(parents=True, exist_ok=True)
+        hash_path.write_text(prompt_hash + "\n", encoding="utf-8")
+    elif hash_path.exists():
+        expected = hash_path.read_text(encoding="utf-8").strip()
+        if prompt_hash != expected:
+            raise RuntimeError(
+                f"Judge prompt SHA-256 mismatch! computed={prompt_hash} != frozen={expected}. "
+                "Refusing to run with modified prompt template."
+            )
+        print(f"[OK] Verified frozen judge prompt SHA-256: {prompt_hash}")
+    else:
+        raise FileNotFoundError(f"Frozen judge hash file not found: {hash_path}")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     vram_gb = (
@@ -113,7 +131,7 @@ def main():
 
     k_levels: Tuple[int, ...] = (1, 2, 4, 8, 16)
     events, queries = generate_benchmark_episodes(
-        num_entities=args.entities, k_levels=k_levels, late_ratio=0.25, seed=42
+        num_entities=args.entities, k_levels=k_levels, late_ratio=args.late_ratio, seed=args.seed
     )
 
     backends = {

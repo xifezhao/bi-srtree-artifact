@@ -62,6 +62,12 @@
         "p99_ms": 0.005,
         "avg_page_reads": 1.0
       }
+    },
+    "_provenance": {
+      "hardware": "Alibaba Cloud ecs.c8i.16xlarge (64 vCPU, 121 GiB RAM)",
+      "command": "./target/release/bench_indexing_scale --scales 200000,500000,1000000 --keys 100000 --queries 10000",
+      "seed": 42,
+      "recorded_at_utc": "2026-12-09T02:17:00Z"
     }
   },
   {
@@ -127,6 +133,12 @@
         "p99_ms": 0.006,
         "avg_page_reads": 1.0
       }
+    },
+    "_provenance": {
+      "hardware": "Alibaba Cloud ecs.c8i.16xlarge (64 vCPU, 121 GiB RAM)",
+      "command": "./target/release/bench_indexing_scale --scales 200000,500000,1000000 --keys 100000 --queries 10000",
+      "seed": 42,
+      "recorded_at_utc": "2026-12-09T02:17:00Z"
     }
   },
   {
@@ -192,6 +204,12 @@
         "p99_ms": 0.01,
         "avg_page_reads": 1.0
       }
+    },
+    "_provenance": {
+      "hardware": "Alibaba Cloud ecs.c8i.16xlarge (64 vCPU, 121 GiB RAM)",
+      "command": "./target/release/bench_indexing_scale --scales 200000,500000,1000000 --keys 100000 --queries 10000",
+      "seed": 42,
+      "recorded_at_utc": "2026-12-09T02:17:00Z"
     }
   }
 ]

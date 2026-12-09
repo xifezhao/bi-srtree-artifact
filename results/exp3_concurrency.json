@@ -95,5 +95,12 @@
   "write_skew_audit": {
     "strict_2pl_anomalies": 0,
     "snapshot_isolation_anomalies": 4
+  },
+  "_provenance": {
+    "hardware": "Alibaba Cloud ecs.c8i.16xlarge (64 vCPU Intel Xeon Platinum 8575C, 121 GiB RAM, Ubuntu 22.04)",
+    "command": "./target/release/bench_concurrency --keys 100000 --ops-per-run 80000 --threads 1,4,8,16,32,64 --out results/exp3_concurrency.json",
+    "seed": 42,
+    "recorded_at_utc": "2026-12-09T01:24:00Z",
+    "baseline_note": "neo4j_kops and graphiti_kops measure lock-free in-memory proxies omitting 2D spatial indexing and WAL persistence."
   }
 }
