@@ -13,6 +13,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+const MIGRATION_SHARDS: usize = 64;
+
 /// Complete Dual-Axis Bi-SRTree Engine integrating:
 /// - Tier 1 (DRAM active segment trees)
 /// - Tier 2a (Page-backed strictly finite 2D R*-Tree)
@@ -28,6 +30,8 @@ pub struct BiSRTreeEngine {
     pub lineage: LineageGraph,
     pub enable_cover_set: bool,
     pub serializable_locking: bool,
+    pub enable_migration_buffer: bool,
+    migration_buf: Vec<Mutex<HashMap<ConflictKey, Vec<EdgeVersion>>>>,
     next_tx_id: AtomicU64,
     closed_versions_count: AtomicU64,
     pub watermark_log_bytes: AtomicU64,
@@ -44,15 +48,31 @@ impl BiSRTreeEngine {
         enable_wal: bool,
         wal_sync: bool,
     ) -> std::io::Result<Self> {
+        Self::open_with_wal_stripes(data_dir, cache_pages, enable_cover_set, enable_wal, wal_sync, 1, false)
+    }
+
+    pub fn open_with_wal_stripes(
+        data_dir: impl AsRef<Path>,
+        cache_pages: usize,
+        enable_cover_set: bool,
+        enable_wal: bool,
+        wal_sync: bool,
+        wal_stripes: usize,
+        enable_migration_buffer: bool,
+    ) -> std::io::Result<Self> {
         let dir = data_dir.as_ref();
         std::fs::create_dir_all(dir)?;
         let tier2a = Tier2aRStarTree::open(dir.join("tier2a_rtree.pages"), cache_pages)?;
         let tier2b = Tier2bBPlusTree::open(dir.join("tier2b_btree.pages"), cache_pages)?;
         let wal = if enable_wal {
-            Some(WalManager::open(dir.join("engine.wal"))?)
+            Some(WalManager::open_striped(dir.join("engine.wal"), wal_stripes)?)
         } else {
             None
         };
+        let mut migration_buf = Vec::with_capacity(MIGRATION_SHARDS);
+        for _ in 0..MIGRATION_SHARDS {
+            migration_buf.push(Mutex::new(HashMap::new()));
+        }
         Ok(Self {
             tier1: Tier1Index::new(256),
             tier2a,
@@ -63,12 +83,41 @@ impl BiSRTreeEngine {
             lineage: LineageGraph::new(),
             enable_cover_set,
             serializable_locking: true,
+            enable_migration_buffer,
+            migration_buf,
             next_tx_id: AtomicU64::new(1),
             closed_versions_count: AtomicU64::new(0),
             watermark_log_bytes: AtomicU64::new(0),
             wal_sync_on_commit: AtomicBool::new(wal_sync),
             _si_dummy: Mutex::new(()),
         })
+    }
+
+    #[inline]
+    fn migration_shard(key: &ConflictKey) -> usize {
+        ((key.u.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (key.r as u64)) as usize) % MIGRATION_SHARDS
+    }
+
+    /// Flushes all buffered closed records from the striped Migration Buffer into Tier 2a/2b.
+    pub fn flush_migration_buffer(&self) -> std::io::Result<usize> {
+        let mut flushed = 0usize;
+        for shard in &self.migration_buf {
+            let drained: HashMap<ConflictKey, Vec<EdgeVersion>> = {
+                let mut map = shard.lock();
+                std::mem::take(&mut *map)
+            };
+            for (_k, recs) in drained {
+                for rec in recs {
+                    if rec.v_e == T_MAX {
+                        self.tier2b.insert_record(rec)?;
+                    } else {
+                        self.tier2a.insert_record(rec)?;
+                    }
+                    flushed += 1;
+                }
+            }
+        }
+        Ok(flushed)
     }
 
     pub fn set_serializable_locking(&mut self, enabled: bool) {
@@ -113,17 +162,21 @@ impl BiSRTreeEngine {
             let sync = self.wal_sync_on_commit.load(Ordering::Relaxed);
             let closed_ids: Vec<(u64, TimePoint)> =
                 outcome.closed.iter().map(|e| (e.id, e.x_e)).collect();
-            wal.append(
-                WalPayload::SpliceFrame {
-                    tx_id,
-                    key,
-                    closed_ids,
-                    watermark_updates: outcome.watermark_updated.clone(),
-                    inserted: outcome.inserted.clone(),
-                },
-                false,
-            )?;
-            wal.append(WalPayload::Commit { tx_id, x_star }, sync)?;
+            let splice_payload = WalPayload::SpliceFrame {
+                tx_id,
+                key,
+                closed_ids,
+                watermark_updates: outcome.watermark_updated.clone(),
+                inserted: outcome.inserted.clone(),
+            };
+            let commit_payload = WalPayload::Commit { tx_id, x_star };
+            if wal.num_stripes() > 1 {
+                let stripe_idx = (key.u.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (key.r as u64)) as usize;
+                wal.append_splice_commit_striped(stripe_idx, splice_payload, commit_payload, sync)?;
+            } else {
+                wal.append(splice_payload, false)?;
+                wal.append(commit_payload, sync)?;
+            }
         }
 
         // Apply to Tier 1
@@ -141,13 +194,21 @@ impl BiSRTreeEngine {
                 .fetch_add((outcome.watermark_updated.len() * 16) as u64, Ordering::Relaxed);
         }
 
-        // Route closed records to Tier 2a (finite) or Tier 2b (open-valid v_e == T_MAX)
-        for closed_rec in &outcome.closed {
-            self.closed_versions_count.fetch_add(1, Ordering::Relaxed);
-            if closed_rec.v_e == T_MAX {
-                self.tier2b.insert_record(closed_rec.clone())?;
+        // Route closed records to striped Migration Buffer (batch flush) or synchronously to Tier 2a/2b
+        if !outcome.closed.is_empty() {
+            self.closed_versions_count
+                .fetch_add(outcome.closed.len() as u64, Ordering::Relaxed);
+            if self.enable_migration_buffer {
+                let mut shard = self.migration_buf[Self::migration_shard(&key)].lock();
+                shard.entry(key).or_default().extend(outcome.closed.iter().cloned());
             } else {
-                self.tier2a.insert_record(closed_rec.clone())?;
+                for closed_rec in &outcome.closed {
+                    if closed_rec.v_e == T_MAX {
+                        self.tier2b.insert_record(closed_rec.clone())?;
+                    } else {
+                        self.tier2a.insert_record(closed_rec.clone())?;
+                    }
+                }
             }
         }
 
@@ -247,6 +308,16 @@ impl BiSRTreeEngine {
         if let Some(hit) = self.tier1.lookup_point(key, t_v, t_x) {
             return Ok(Some(hit));
         }
+        if self.enable_migration_buffer {
+            let shard = self.migration_buf[Self::migration_shard(key)].lock();
+            if let Some(recs) = shard.get(key) {
+                for r in recs {
+                    if r.v_s <= t_v && t_v < r.v_e && r.x_s <= t_x && t_x < r.x_e {
+                        return Ok(Some(r.clone()));
+                    }
+                }
+            }
+        }
         if let Some(hit) = self.tier2a.lookup_point(key, t_v, t_x)? {
             return Ok(Some(hit));
         }
@@ -285,6 +356,12 @@ impl BiSRTreeEngine {
 
     pub fn collect_all_records_for_key(&self, key: &ConflictKey) -> std::io::Result<Vec<EdgeVersion>> {
         let mut all = self.tier1.get_active_for_key(key);
+        if self.enable_migration_buffer {
+            let shard = self.migration_buf[Self::migration_shard(key)].lock();
+            if let Some(recs) = shard.get(key) {
+                all.extend(recs.iter().cloned());
+            }
+        }
         all.extend(self.tier2a.collect_all_for_key(key)?);
         all.extend(self.tier2b.collect_all_for_key(key)?);
         Ok(all)

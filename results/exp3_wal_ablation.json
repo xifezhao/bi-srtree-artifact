@@ -1,0 +1,57 @@
+{
+  "keys": 100000,
+  "ops_per_run": 400000,
+  "late_ratio": 0.2,
+  "theta": 0.0,
+  "wal_stripe_ablation": [
+    {
+      "threads": 1,
+      "wal_1_sync_t2_kops": 206.5,
+      "wal_64_sync_t2_kops": 206.7,
+      "wal_64_migbuf_kops": 1211.6,
+      "speedup_full_vs_1": 5.87
+    },
+    {
+      "threads": 4,
+      "wal_1_sync_t2_kops": 164.3,
+      "wal_64_sync_t2_kops": 164.4,
+      "wal_64_migbuf_kops": 2272.8,
+      "speedup_full_vs_1": 13.83
+    },
+    {
+      "threads": 8,
+      "wal_1_sync_t2_kops": 161.6,
+      "wal_64_sync_t2_kops": 161.8,
+      "wal_64_migbuf_kops": 3023.9,
+      "speedup_full_vs_1": 18.71
+    },
+    {
+      "threads": 16,
+      "wal_1_sync_t2_kops": 157.7,
+      "wal_64_sync_t2_kops": 160.3,
+      "wal_64_migbuf_kops": 3042.4,
+      "speedup_full_vs_1": 19.29
+    },
+    {
+      "threads": 32,
+      "wal_1_sync_t2_kops": 154.0,
+      "wal_64_sync_t2_kops": 155.8,
+      "wal_64_migbuf_kops": 2992.0,
+      "speedup_full_vs_1": 19.42
+    },
+    {
+      "threads": 64,
+      "wal_1_sync_t2_kops": 150.8,
+      "wal_64_sync_t2_kops": 153.8,
+      "wal_64_migbuf_kops": 3519.3,
+      "speedup_full_vs_1": 23.33
+    }
+  ],
+  "_provenance": {
+    "command": "./target/release/bench_concurrency --ablation-only --threads 1,4,8,16,32,64 --ops-per-run 400000 --keys 100000 --seed 42 --out /root/bi-srtree-artifact/exp3_wal_ablation.json",
+    "seed": 42,
+    "unix_timestamp_s": 1796886216,
+    "rocksdb_backend": false,
+    "note": "Per-stripe WAL and Migration Buffer ablation (1-stripe+syncT2 vs 64-stripe+syncT2 vs 64-stripe+64-shard Migration Buffer) under uniform keys (theta=0.0, delta_late=20%) with key-level Strict 2PL enabled."
+  }
+}

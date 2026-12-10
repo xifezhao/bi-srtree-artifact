@@ -14,31 +14,42 @@ pub struct DerivedArtifact {
     pub parent_artifacts: Vec<ArtifactId>,
 }
 
+const LINEAGE_SHARDS: usize = 256;
+
 /// Epoch-based Cascading Lineage DAG Invalidation (Section 5.3).
-/// Write path is O(1) per modified key (atomic epoch increment).
+/// Write path is O(1) per modified key (striped epoch increment across 256 shards).
 /// Read path is fail-closed: ValidCurrent(d) checks all base & upstream epochs.
 pub struct LineageGraph {
-    key_epochs: RwLock<HashMap<ConflictKey, Epoch>>,
+    key_epochs: Vec<RwLock<HashMap<ConflictKey, Epoch>>>,
     artifacts: RwLock<HashMap<ArtifactId, DerivedArtifact>>,
 }
 
 impl LineageGraph {
     pub fn new() -> Self {
+        let mut shards = Vec::with_capacity(LINEAGE_SHARDS);
+        for _ in 0..LINEAGE_SHARDS {
+            shards.push(RwLock::new(HashMap::new()));
+        }
         Self {
-            key_epochs: RwLock::new(HashMap::new()),
+            key_epochs: shards,
             artifacts: RwLock::new(HashMap::new()),
         }
     }
 
     #[inline]
+    fn shard_idx(key: &ConflictKey) -> usize {
+        ((key.u.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (key.r as u64)) as usize) % LINEAGE_SHARDS
+    }
+
+    #[inline]
     pub fn get_epoch(&self, key: &ConflictKey) -> Epoch {
-        *self.key_epochs.read().get(key).unwrap_or(&0)
+        *self.key_epochs[Self::shard_idx(key)].read().get(key).unwrap_or(&0)
     }
 
     /// O(1) write-path epoch bump whenever a splice closes or mutates key kappa.
     #[inline]
     pub fn bump_epoch(&self, key: ConflictKey) -> Epoch {
-        let mut map = self.key_epochs.write();
+        let mut map = self.key_epochs[Self::shard_idx(&key)].write();
         let entry = map.entry(key).or_insert(0);
         *entry += 1;
         *entry
@@ -50,12 +61,10 @@ impl LineageGraph {
         base_keys: &[ConflictKey],
         parent_artifacts: Vec<ArtifactId>,
     ) {
-        let epochs = self.key_epochs.read();
         let base_deps = base_keys
             .iter()
-            .map(|k| (*k, *epochs.get(k).unwrap_or(&0)))
+            .map(|k| (*k, self.get_epoch(k)))
             .collect();
-        drop(epochs);
         self.artifacts.write().insert(
             id,
             DerivedArtifact {
@@ -69,27 +78,25 @@ impl LineageGraph {
     /// Fail-closed recursive lineage validity check (Property P5).
     pub fn valid_current(&self, id: ArtifactId) -> bool {
         let artifacts = self.artifacts.read();
-        let epochs = self.key_epochs.read();
-        self.valid_recursive(id, &artifacts, &epochs)
+        self.valid_recursive(id, &artifacts)
     }
 
     fn valid_recursive(
         &self,
         id: ArtifactId,
         artifacts: &HashMap<ArtifactId, DerivedArtifact>,
-        epochs: &HashMap<ConflictKey, Epoch>,
     ) -> bool {
         let Some(art) = artifacts.get(&id) else {
             return false;
         };
         for (k, snap_epoch) in &art.base_deps {
-            let curr = *epochs.get(k).unwrap_or(&0);
+            let curr = self.get_epoch(k);
             if curr != *snap_epoch {
                 return false;
             }
         }
         for &pid in &art.parent_artifacts {
-            if !self.valid_recursive(pid, artifacts, epochs) {
+            if !self.valid_recursive(pid, artifacts) {
                 return false;
             }
         }

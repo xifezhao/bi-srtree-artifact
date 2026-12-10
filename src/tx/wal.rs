@@ -51,43 +51,81 @@ pub struct RecoveryStats {
     pub undone_splices: usize,
 }
 
-/// Logical splice-frame Write-Ahead Log with CRC32 integrity checks and ARIES 3-phase recovery.
+/// Logical splice-frame Write-Ahead Log with CRC32 integrity checks, optional per-stripe sharding,
+/// and ARIES 3-phase recovery.
 pub struct WalManager {
     path: PathBuf,
-    writer: Mutex<BufWriter<File>>,
+    stripe_paths: Vec<PathBuf>,
+    stripes: Vec<Mutex<BufWriter<File>>>,
     next_lsn: AtomicU64,
     last_checkpoint_lsn: AtomicU64,
 }
 
 impl WalManager {
     pub fn open(path: impl AsRef<Path>) -> std::io::Result<Self> {
+        Self::open_striped(path, 1)
+    }
+
+    pub fn open_striped(path: impl AsRef<Path>, num_stripes: usize) -> std::io::Result<Self> {
+        let num_stripes = num_stripes.max(1);
         let path = path.as_ref().to_path_buf();
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let file = OpenOptions::new()
-            .create(true)
-            .read(true)
-            .append(true)
-            .open(&path)?;
+        let mut stripe_paths = Vec::with_capacity(num_stripes);
+        let mut stripes = Vec::with_capacity(num_stripes);
+        for s in 0..num_stripes {
+            let sp = if num_stripes == 1 {
+                path.clone()
+            } else {
+                let stem = path.file_stem().and_then(|x| x.to_str()).unwrap_or("engine");
+                let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("wal");
+                path.with_file_name(format!("{}_s{}.{}", stem, s, ext))
+            };
+            let file = OpenOptions::new()
+                .create(true)
+                .read(true)
+                .append(true)
+                .open(&sp)?;
+            stripe_paths.push(sp);
+            stripes.push(Mutex::new(BufWriter::with_capacity(64 * 1024, file)));
+        }
         Ok(Self {
             path,
-            writer: Mutex::new(BufWriter::with_capacity(64 * 1024, file)),
+            stripe_paths,
+            stripes,
             next_lsn: AtomicU64::new(1),
             last_checkpoint_lsn: AtomicU64::new(0),
         })
     }
 
-    pub fn append(&self, payload: WalPayload, sync: bool) -> std::io::Result<Lsn> {
-        let lsn = self.next_lsn.fetch_add(1, Ordering::AcqRel);
-        let frame = WalFrame { lsn, payload };
-        let bytes = bincode::serialize(&frame).expect("WAL serialize");
+    pub fn num_stripes(&self) -> usize {
+        self.stripes.len()
+    }
+
+    pub fn stripe_paths(&self) -> &[PathBuf] {
+        &self.stripe_paths
+    }
+
+    #[inline]
+    fn encode_frame(frame: &WalFrame) -> (u32, u32, Vec<u8>) {
+        let bytes = bincode::serialize(frame).expect("WAL serialize");
         let mut hasher = Hasher::new();
         hasher.update(&bytes);
         let crc = hasher.finalize();
+        (bytes.len() as u32, crc, bytes)
+    }
 
-        let len = bytes.len() as u32;
-        let mut w = self.writer.lock();
+    pub fn append(&self, payload: WalPayload, sync: bool) -> std::io::Result<Lsn> {
+        self.append_stripe(0, payload, sync)
+    }
+
+    pub fn append_stripe(&self, stripe_idx: usize, payload: WalPayload, sync: bool) -> std::io::Result<Lsn> {
+        let lsn = self.next_lsn.fetch_add(1, Ordering::AcqRel);
+        let frame = WalFrame { lsn, payload };
+        let (len, crc, bytes) = Self::encode_frame(&frame);
+
+        let mut w = self.stripes[stripe_idx % self.stripes.len()].lock();
         w.write_all(&len.to_le_bytes())?;
         w.write_all(&crc.to_le_bytes())?;
         w.write_all(&bytes)?;
@@ -98,10 +136,40 @@ impl WalManager {
         Ok(lsn)
     }
 
+    /// Appends a SpliceFrame + Commit pair to a single key-hashed stripe under one lock acquisition.
+    pub fn append_splice_commit_striped(
+        &self,
+        stripe_idx: usize,
+        splice_payload: WalPayload,
+        commit_payload: WalPayload,
+        sync: bool,
+    ) -> std::io::Result<Lsn> {
+        let lsn1 = self.next_lsn.fetch_add(2, Ordering::AcqRel);
+        let lsn2 = lsn1 + 1;
+        let (len1, crc1, bytes1) = Self::encode_frame(&WalFrame { lsn: lsn1, payload: splice_payload });
+        let (len2, crc2, bytes2) = Self::encode_frame(&WalFrame { lsn: lsn2, payload: commit_payload });
+
+        let mut w = self.stripes[stripe_idx % self.stripes.len()].lock();
+        w.write_all(&len1.to_le_bytes())?;
+        w.write_all(&crc1.to_le_bytes())?;
+        w.write_all(&bytes1)?;
+        w.write_all(&len2.to_le_bytes())?;
+        w.write_all(&crc2.to_le_bytes())?;
+        w.write_all(&bytes2)?;
+        if sync {
+            w.flush()?;
+            w.get_ref().sync_data()?;
+        }
+        Ok(lsn2)
+    }
+
     pub fn flush(&self) -> std::io::Result<()> {
-        let mut w = self.writer.lock();
-        w.flush()?;
-        w.get_ref().sync_data()
+        for s in &self.stripes {
+            let mut w = s.lock();
+            w.flush()?;
+            w.get_ref().sync_data()?;
+        }
+        Ok(())
     }
 
     pub fn write_checkpoint(&self, active_txs: Vec<TxId>) -> std::io::Result<Lsn> {

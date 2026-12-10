@@ -24,6 +24,8 @@ struct Args {
     seed: u64,
     #[arg(long, default_value = "results/exp3_concurrency.json")]
     out: PathBuf,
+    #[arg(long, default_value_t = false)]
+    ablation_only: bool,
 }
 
 #[derive(Serialize)]
@@ -58,11 +60,32 @@ struct WriteSkewAudit {
 }
 
 #[derive(Serialize)]
+struct WalStripePoint {
+    threads: usize,
+    wal_1_sync_t2_kops: f64,
+    wal_64_sync_t2_kops: f64,
+    wal_64_migbuf_kops: f64,
+    speedup_full_vs_1: f64,
+}
+
+#[derive(Serialize)]
+struct WalAblationReport {
+    keys: u64,
+    ops_per_run: usize,
+    late_ratio: f64,
+    theta: f64,
+    wal_stripe_ablation: Vec<WalStripePoint>,
+    #[serde(rename = "_provenance")]
+    provenance: bi_srtree::Provenance,
+}
+
+#[derive(Serialize)]
 struct Exp3Report {
     lateness_sensitivity: Vec<LatenessPoint>,
     thread_scaling: Vec<ThreadScalingPoint>,
     mixed_rw: MixedRwResult,
     write_skew_audit: WriteSkewAudit,
+    wal_stripe_ablation: Vec<WalStripePoint>,
     #[serde(rename = "_provenance")]
     provenance: bi_srtree::Provenance,
 }
@@ -102,9 +125,22 @@ fn run_bisrtree_threads(
     theta: f64,
     seed: u64,
 ) -> std::io::Result<f64> {
-    let dir = std::env::temp_dir().join(format!("conc_bi_{}_{}_{}", threads, theta, seed));
+    run_bisrtree_threads_striped(threads, total_ops, keys, late_ratio, theta, seed, 1, false)
+}
+
+fn run_bisrtree_threads_striped(
+    threads: usize,
+    total_ops: usize,
+    keys: u64,
+    late_ratio: f64,
+    theta: f64,
+    seed: u64,
+    wal_stripes: usize,
+    enable_migbuf: bool,
+) -> std::io::Result<f64> {
+    let dir = std::env::temp_dir().join(format!("conc_bi_{}_{}_{}_ws{}_mb{}", threads, theta, seed, wal_stripes, enable_migbuf as u8));
     let _ = std::fs::remove_dir_all(&dir);
-    let engine = Arc::new(BiSRTreeEngine::open(&dir, 4096, true, true, false)?);
+    let engine = Arc::new(BiSRTreeEngine::open_with_wal_stripes(&dir, 4096, true, true, false, wal_stripes, enable_migbuf)?);
     let cdf = Arc::new(build_zipf_cdf(keys, theta));
     let ops_per_t = (total_ops / threads).max(1);
 
@@ -181,6 +217,40 @@ fn main() -> std::io::Result<()> {
         std::fs::create_dir_all(p)?;
     }
 
+    let thread_list: Vec<usize> = args.threads.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+
+    if args.ablation_only {
+        let mut wal_stripe_ablation = Vec::new();
+        for &nt in &thread_list {
+            let s1 = run_bisrtree_threads_striped(nt, args.ops_per_run, args.keys, 0.20, 0.0, args.seed, 1, false)?;
+            let s64 = run_bisrtree_threads_striped(nt, args.ops_per_run, args.keys, 0.20, 0.0, args.seed, 64, false)?;
+            let s64_mb = run_bisrtree_threads_striped(nt, args.ops_per_run, args.keys, 0.20, 0.0, args.seed, 64, true)?;
+            let sp = if s1 > 0.0 { s64_mb / s1 } else { 1.0 };
+            println!("WAL Ablation | T={:2} | 1s+syncT2={:.1}K | 64s+syncT2={:.1}K | 64s+MigBuf={:.1}K | full/1s={:.2}x", nt, s1, s64, s64_mb, sp);
+            wal_stripe_ablation.push(WalStripePoint {
+                threads: nt,
+                wal_1_sync_t2_kops: (s1 * 10.0).round() / 10.0,
+                wal_64_sync_t2_kops: (s64 * 10.0).round() / 10.0,
+                wal_64_migbuf_kops: (s64_mb * 10.0).round() / 10.0,
+                speedup_full_vs_1: (sp * 100.0).round() / 100.0,
+            });
+        }
+        let report = WalAblationReport {
+            keys: args.keys,
+            ops_per_run: args.ops_per_run,
+            late_ratio: 0.20,
+            theta: 0.0,
+            wal_stripe_ablation,
+            provenance: bi_srtree::Provenance::capture(
+                args.seed,
+                "Per-stripe WAL and Migration Buffer ablation (1-stripe+syncT2 vs 64-stripe+syncT2 vs 64-stripe+64-shard Migration Buffer) under uniform keys (theta=0.0, delta_late=20%) with key-level Strict 2PL enabled.",
+            ),
+        };
+        std::fs::write(&args.out, serde_json::to_string_pretty(&report).unwrap())?;
+        println!("WAL Stripe Ablation saved to {}", args.out.display());
+        return Ok(());
+    }
+
     // 1. Out-of-order lateness sensitivity (16 threads, theta = 0.0)
     let mut lateness_sensitivity = Vec::new();
     for late_pct in [0usize, 10, 20, 30, 40, 50] {
@@ -232,20 +302,30 @@ fn main() -> std::io::Result<()> {
     }
 
     // 2. Thread scaling (1..64 threads, late=20%, theta in {0.0, 0.8, 1.2})
-    let thread_list: Vec<usize> = args.threads.split(',').filter_map(|s| s.trim().parse().ok()).collect();
     let mut thread_scaling = Vec::new();
+    let mut wal_stripe_ablation = Vec::new();
     for &nt in &thread_list {
-        let b0 = run_bisrtree_threads(nt, args.ops_per_run, args.keys, 0.20, 0.0, args.seed)?;
+        let b0 = run_bisrtree_threads_striped(nt, args.ops_per_run, args.keys, 0.20, 0.0, args.seed, 1, false)?;
+        let b0_s64 = run_bisrtree_threads_striped(nt, args.ops_per_run, args.keys, 0.20, 0.0, args.seed, 64, false)?;
+        let b0_s64_mb = run_bisrtree_threads_striped(nt, args.ops_per_run, args.keys, 0.20, 0.0, args.seed, 64, true)?;
         let b8 = run_bisrtree_threads(nt, args.ops_per_run, args.keys, 0.20, 0.8, args.seed)?;
         let b12 = run_bisrtree_threads(nt, args.ops_per_run, args.keys, 0.20, 1.2, args.seed)?;
         let m0 = run_mono_threads(nt, args.ops_per_run / 2, args.keys, 0.20, args.seed)?;
-        println!("Threads {:2} | Bi(0.0)={:.1}K | Bi(0.8)={:.1}K | Bi(1.2)={:.1}K | Mono(0.0)={:.1}K", nt, b0, b8, b12, m0);
+        let sp = if b0 > 0.0 { b0_s64_mb / b0 } else { 1.0 };
+        println!("Threads {:2} | Bi(0.0,1s)={:.1}K | Bi(0.0,64s)={:.1}K | Bi(0.0,64s+MB)={:.1}K | Bi(0.8)={:.1}K | Bi(1.2)={:.1}K | Mono(0.0)={:.1}K", nt, b0, b0_s64, b0_s64_mb, b8, b12, m0);
         thread_scaling.push(ThreadScalingPoint {
             threads: nt,
             bi_theta_0_0_kops: (b0 * 10.0).round() / 10.0,
             bi_theta_0_8_kops: (b8 * 10.0).round() / 10.0,
             bi_theta_1_2_kops: (b12 * 10.0).round() / 10.0,
             mono_theta_0_0_kops: (m0 * 10.0).round() / 10.0,
+        });
+        wal_stripe_ablation.push(WalStripePoint {
+            threads: nt,
+            wal_1_sync_t2_kops: (b0 * 10.0).round() / 10.0,
+            wal_64_sync_t2_kops: (b0_s64 * 10.0).round() / 10.0,
+            wal_64_migbuf_kops: (b0_s64_mb * 10.0).round() / 10.0,
+            speedup_full_vs_1: (sp * 100.0).round() / 100.0,
         });
     }
 
@@ -335,6 +415,7 @@ fn main() -> std::io::Result<()> {
             strict_2pl_anomalies: s2pl_anom,
             snapshot_isolation_anomalies: si_anom,
         },
+        wal_stripe_ablation,
         provenance: bi_srtree::Provenance::capture(
             args.seed,
             "crud_proxy_kops and single_temp_proxy_kops measure lock-free in-memory proxies omitting 2D spatial indexing and WAL persistence.",

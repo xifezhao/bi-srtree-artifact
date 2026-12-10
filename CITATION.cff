@@ -1,13 +1,22 @@
 cff-version: 1.2.0
-message: "This artifact accompanies a manuscript under review at The VLDB Journal. Archival DOI and full author affiliations will be added upon publication."
+message: "If you use this software or benchmark suite, please cite the accompanying manuscript submitted to The VLDB Journal."
 title: "Serializable Bi-Temporal Knowledge Graph Evolution: Interval Splicing Algebra, Dual-Axis Indexing, and Time-Travel for Agent Memory"
 type: software
 license: Apache-2.0
-version: "1.0.2"
-date-released: "2026-12-09"
+version: "1.0.3"
+date-released: "2026-12-10"
 repository-code: "https://github.com/xifezhao/bi-srtree-artifact"
 authors:
-  - name: "xifezhao (Artifact Maintainer)"
+  - family-names: "Zhao"
+    given-names: "Xiaofei"
+    email: "xifizhao@gmail.com"
+    orcid: "https://orcid.org/0000-0003-0772-8240"
+    affiliation: "School of Information Engineering, Lanzhou Petrochemical University of Vocational Technology; School of Automatization and Electric Engineering, Lanzhou Jiaotong University"
+  - family-names: "Guo"
+    given-names: "Fanglin"
+    email: "fglnguo@gmail.com"
+    orcid: "https://orcid.org/0000-0003-2050-1083"
+    affiliation: "Digital Business Division, State Grid Gansu Electric Power Company"
 keywords:
   - bi-temporal knowledge graph
   - interval splicing algebra
